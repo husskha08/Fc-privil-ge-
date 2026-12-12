@@ -244,6 +244,18 @@ textarea{resize:vertical;min-height:84px}
 .cm-form{display:grid;gap:8px}.cm-form .btn{justify-self:start;font-size:1rem;padding:8px 14px}
 .cm-small{border:1px solid var(--line);border-radius:6px;padding:6px 14px;background:var(--surface)}.cm-small .cm-tg{font-size:.95rem;color:var(--muted)}
 .cm-big{background:var(--surface);border:1px solid var(--gold);border-radius:6px}.cm-big .cm{border-top:0}.cm-big .cm-tg{font-size:1.25rem;cursor:default}.cm-big .cm-tg::after,.cm-big .cm.open .cm-tg::after{content:""}.cm-big .cm-body{display:grid!important}
+
+.pt{display:grid;gap:10px}
+.pt-h{font-family:var(--f-display);font-weight:800;font-size:1.3rem;text-transform:uppercase;letter-spacing:.03em}
+.pt-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px;position:relative;overflow:hidden}
+.pt-row .bar{position:absolute;left:0;top:0;bottom:0;background:var(--gold);opacity:.18;pointer-events:none}
+.pt-n{font-family:var(--f-display);font-weight:900;font-size:2rem;line-height:1;text-align:center;font-variant-numeric:tabular-nums;position:relative}
+.pt-nm{font-weight:700;min-width:0;overflow-wrap:anywhere;position:relative}.pt-nm small{color:var(--muted);font-weight:500;margin-left:6px}
+.pt-row .btn{font-size:.95rem;padding:7px 12px;position:relative}
+.pt-row.mine{border-color:var(--gold)}
+.pt-row.mine .btn{background:transparent;color:var(--ink);border:1px solid var(--gold)}
+.pt-st{color:var(--muted);min-height:1.3em}
+.pt-win{background:var(--bg);border-radius:6px;padding:8px 12px;margin:0;color:var(--muted)}.pt-win b{color:var(--ink)}
 .cm-st{color:var(--muted);font-size:.9rem;min-height:1.2em}
 
 .trbadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--line,#ddd);color:var(--muted);font:600 .7rem var(--f-cond,inherit);letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
@@ -346,6 +358,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <a href="#rencontres" data-tab="rencontres">Rencontres</a>
       <a href="#transferts" data-tab="transferts">Transferts</a>
       <a href="#actualite" data-tab="actualite">Actu / Temps forts</a>
+      <a href="#potm" data-tab="potm">POTM</a>
       <a href="#idees" data-tab="idees">Idées</a>
     </nav>
   </div>
@@ -567,6 +580,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </section>
 </div>
 
+<!-- POTM -->
+<div id="view-potm" class="view" hidden>
+  <section>
+    <div class="wrap">
+      <div class="head"><h2>POTM</h2><span class="label">Player of the Month · le joueur du mois</span></div>
+      <div id="potmBox"><p class="note">Cette page est disponible sur le site public.</p></div>
+    </div>
+  </section>
+</div>
+
 <!-- IDÉES -->
 <div id="view-idees" class="view" hidden>
   <section>
@@ -631,7 +654,7 @@ const blob=id=>PHOTOS[id]||null;
 const DEFAULT_LOGO=`<svg viewBox="0 0 34 38" width="100%" height="100%" aria-hidden="true"><path d="M17 1 L32 6 V19 C32 28 25 34 17 37 C9 34 2 28 2 19 V6 Z" fill="#e8b21c" stroke="#fff" stroke-width="2"/><path d="M9 14 L13 20 L17 12 L21 20 L25 14 L23.5 25 H10.5 Z" fill="#151a2c"/></svg>`;
 
 /* Onglets */
-const TABS=["accueil","equipe","stats","rencontres","transferts","actualite","idees"];
+const TABS=["accueil","equipe","stats","rencontres","transferts","actualite","potm","idees"];
 function route(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:"accueil";
   TABS.forEach(x=>$("view-"+x).hidden=x!==t);
   document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.tab===t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
@@ -1031,9 +1054,39 @@ function commentsBlock(id,o){o=o||{};
     catch(err){st.textContent="Le message n'a pas pu être envoyé. Réessaie."}
     finally{send.disabled=false}});
   CM.blocks.set(id,{tg,ul,title:o.title||"",empty:o.empty});cmFill(id);return box}
-function cmMount(){
+function cmMount(){renderPotm();
   const h=$("ideasBox");if(h)h.replaceChildren(el("div",{class:"cm-big"},commentsBlock("site-idees",{title:"Écris ici tes idées pour aider le club 💡",ph:"Ton idée…",empty:"Pas encore d'idée. Lance-toi !",open:true})));
   const r=$("tRecruit");if(r)r.replaceChildren(el("div",{class:"cm-big"},commentsBlock("transferts-recrutement",{title:"Qui voulez-vous que l'on recrute ? 🔥",ph:"Écris le joueur que tu veux…",empty:"Aucune suggestion pour l'instant.",open:true})))}
+/* ===== POTM (joueur du mois) ===== */
+const VT={all:new Map(),ok:false,failed:false};
+const FULLM=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const potmKey=d=>"potm-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+function devId(){try{let v=localStorage.getItem("fcp-dev");if(!v){v=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("fcp-dev",v)}return v}catch(e){return Math.random().toString(36).slice(2,12)}}
+function renderPotm(){const box=$("potmBox");if(!box||!window.FBCFG)return;
+  const now=new Date(),key=potmKey(now);let mine=null;try{mine=localStorage.getItem("fcp-v-"+key)}catch(e){}
+  const cnt=VT.all.get(key)||new Map();
+  const list=[...players.values()].filter(p=>!/^\s*salame\s*$/i.test(p.name)).sort((a,b)=>(cnt.get(b.id)||0)-(cnt.get(a.id)||0)||(a.num==null)-(b.num==null)||(a.num||0)-(b.num||0)||a.name.localeCompare(b.name));
+  const max=Math.max(1,...list.map(p=>cnt.get(p.id)||0));
+  const st=el("div",{class:"pt-st"});
+  const rows=list.map(p=>{const n=cnt.get(p.id)||0;
+    const btn=el("button",{type:"button",class:"btn",text:mine===p.id?"Ton vote ✓":"Voter"});
+    btn.addEventListener("click",()=>vote(key,p));
+    return el("div",{class:"pt-row"+(mine===p.id?" mine":"")},n?el("span",{class:"bar",style:`width:${Math.round(n/max*100)}%`}):null,el("span",{class:"pt-n",text:String(n)}),el("span",{class:"pt-nm"},document.createTextNode(p.name),p.num!=null?el("small",{text:"#"+p.num}):null),btn)});
+  async function vote(key,p){
+    if(!VT.ok){st.textContent="Les votes ne sont pas disponibles pour le moment.";return}
+    let m=null;try{m=localStorage.getItem("fcp-v-"+key)}catch(e){}
+    if(m){st.textContent="Tu as déjà voté ce mois-ci.";return}
+    st.textContent="Envoi du vote…";
+    try{await CM.fs.setDoc(CM.fs.doc(CM.db,"votes",key+"_"+devId()),{pollId:key,option:p.id,createdAt:Date.now()});
+      try{localStorage.setItem("fcp-v-"+key,p.id)}catch(e){}
+      const c=VT.all.get(key)||new Map();c.set(p.id,(c.get(p.id)||0)+1);VT.all.set(key,c);renderPotm()}
+    catch(e){st.textContent="Tu as déjà voté, ou le vote n'a pas pu être envoyé."}}
+  const past=[...VT.all.keys()].filter(k=>k<key).sort().reverse().map(k=>{const c=VT.all.get(k);let best=null,bn=0;c.forEach((n,id)=>{if(n>bn){bn=n;best=id}});const p=players.get(best);if(!p)return null;
+    const[,y,mo]=/^potm-(\d{4})-(\d{2})$/.exec(k)||[];if(!y)return null;
+    return el("p",{class:"pt-win"},document.createTextNode(FULLM[+mo-1]+" "+y+" : "),el("b",{text:p.name}),document.createTextNode(` (${bn} vote${bn>1?"s":""})`))}).filter(Boolean);
+  const head=el("div",{class:"pt-h",text:"Joueur du mois · "+FULLM[now.getMonth()]+" "+now.getFullYear()});
+  const note=!VT.ok?el("div",{class:"pt-st",text:VT.failed?"Les votes ne sont pas disponibles pour le moment.":"Chargement…"}):null;
+  box.replaceChildren(el("div",{class:"pt"},head,el("p",{class:"label",style:"margin:0;text-transform:none;letter-spacing:0",text:"Un vote par personne et par mois. Le compteur repart à 0 chaque mois."}),note,...(rows.length?rows:[el("p",{class:"note",text:"Aucun joueur pour l'instant."})]),st,...(past.length?[el("div",{class:"pt-h",style:"font-size:1.05rem;margin-top:8px",text:"Joueurs des mois précédents"}),...past]:[])))}
 async function cmInit(cfg){
   try{const V="10.12.2";
     const [app,fs]=await Promise.all([import("https://www.gstatic.com/firebasejs/"+V+"/firebase-app.js"),import("https://www.gstatic.com/firebasejs/"+V+"/firebase-firestore.js")]);
@@ -1043,6 +1096,10 @@ async function cmInit(cfg){
       const arr=CM.all.get(v.postId)||[];arr.push({name:String(v.name||"").slice(0,30),text:v.text.slice(0,500),t:+v.createdAt||0});CM.all.set(v.postId,arr)});
     CM.ok=true}
   catch(e){CM.ok=false;CM.failed=true}
+  try{if(!CM.fs)throw 0;const vs=await CM.fs.getDocs(CM.fs.query(CM.fs.collection(CM.db,"votes"),CM.fs.limit(5000)));
+    vs.forEach(d=>{const v=d.data();if(typeof v.pollId!=="string"||typeof v.option!=="string")return;const c=VT.all.get(v.pollId)||new Map();c.set(v.option,(c.get(v.option)||0)+1);VT.all.set(v.pollId,c)});VT.ok=true}
+  catch(e){VT.ok=false;VT.failed=true}
+  renderPotm();
   CM.blocks.forEach((b,id)=>cmFill(id))}
 function renderNews(){
   $("addNBtn").hidden=!(canEdit&&db);
