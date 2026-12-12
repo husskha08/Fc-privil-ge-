@@ -1097,11 +1097,17 @@ function cmMount(){renderPotm();
   const r=$("tRecruit");if(r)r.replaceChildren(el("div",{class:"cm-big"},commentsBlock("transferts-recrutement",{title:"Qui voulez-vous que l'on recrute ? 🔥",ph:"Écris le joueur que tu veux…",empty:"Aucune suggestion pour l'instant.",open:true})))}
 /* ===== POTM (joueur du mois) ===== */
 const VT={all:new Map(),ok:false,failed:false};
+const POTM_FROM=1797074726616;/* les votes plus anciens ne comptent pas : remise à zéro */
+let potmShown="";
+function potmEnd(d){return new Date(d.getFullYear(),d.getMonth()+1,1,0,0,0,0)}
+function potmTick(){const cd=$("potmCd");if(!cd)return;const ms=potmEnd(new Date()).getTime()-Date.now();if(ms<=0)return;const t=Math.floor(ms/1000),dd=Math.floor(t/86400),h=Math.floor(t%86400/3600),mi=Math.floor(t%3600/60),se=t%60;
+  const cell=(n,l)=>el("div",{},el("b",{text:String(n).padStart(2,"0")}),el("span",{text:l}));cd.replaceChildren(cell(dd,"jours"),cell(h,"heures"),cell(mi,"min"),cell(se,"sec"))}
+setInterval(()=>{if(!window.FBCFG||!$("potmBox"))return;if(potmShown&&potmShown!==potmKey(new Date()))renderPotm();else potmTick()},1000);
 const FULLM=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const potmKey=d=>"potm-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 function devId(){try{let v=localStorage.getItem("fcp-dev");if(!v){v=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("fcp-dev",v)}return v}catch(e){return Math.random().toString(36).slice(2,12)}}
 function renderPotm(){const box=$("potmBox");if(!box||!window.FBCFG)return;
-  const now=new Date(),key=potmKey(now);let mine=null;try{mine=localStorage.getItem("fcp-v-"+key)}catch(e){}
+  const now=new Date(),key=potmKey(now);potmShown=key;let mine=null;try{mine=localStorage.getItem("fcp-v-"+key+"-r1")}catch(e){}
   const cnt=VT.all.get(key)||new Map();
   const list=[...players.values()].filter(p=>!/^\s*salame\s*$/i.test(p.name)).sort((a,b)=>(cnt.get(b.id)||0)-(cnt.get(a.id)||0)||(a.num==null)-(b.num==null)||(a.num||0)-(b.num||0)||a.name.localeCompare(b.name));
   const max=Math.max(1,...list.map(p=>cnt.get(p.id)||0));
@@ -1111,27 +1117,29 @@ function renderPotm(){const box=$("potmBox");if(!box||!window.FBCFG)return;
     btn.addEventListener("click",()=>mine===p.id?unvote(key,p):vote(key,p));
     return el("div",{class:"pt-row"+(mine===p.id?" mine":"")},n?el("span",{class:"bar",style:`width:${Math.round(n/max*100)}%`}):null,el("span",{class:"pt-n",text:String(n)}),el("span",{class:"pt-nm"},document.createTextNode(p.name),p.num!=null?el("small",{text:"#"+p.num}):null),btn)});
   async function vote(key,p){
+    if(potmKey(new Date())!==key){st.textContent="Le vote de ce mois est terminé.";renderPotm();return}
     if(!VT.ok){st.textContent="Les votes ne sont pas disponibles pour le moment.";return}
-    let m=null;try{m=localStorage.getItem("fcp-v-"+key)}catch(e){}
+    let m=null;try{m=localStorage.getItem("fcp-v-"+key+"-r1")}catch(e){}
     if(m){st.textContent="Tu as déjà voté ce mois-ci. Touche « Annuler mon vote » pour changer.";return}
     st.textContent="Envoi du vote…";
-    try{await CM.fs.setDoc(CM.fs.doc(CM.db,"votes",key+"_"+devId()),{pollId:key,option:p.id,createdAt:Date.now()});
-      try{localStorage.setItem("fcp-v-"+key,p.id)}catch(e){}
+    try{await CM.fs.setDoc(CM.fs.doc(CM.db,"votes",key+"_r1_"+devId()),{pollId:key,option:p.id,createdAt:Date.now()});
+      try{localStorage.setItem("fcp-v-"+key+"-r1",p.id)}catch(e){}
       const c=VT.all.get(key)||new Map();c.set(p.id,(c.get(p.id)||0)+1);VT.all.set(key,c);renderPotm()}
     catch(e){st.textContent="Le vote n'a pas pu être envoyé. Si tu as déjà voté, annule ton vote puis recommence."}}
   async function unvote(key,p){
     if(!VT.ok){st.textContent="Les votes ne sont pas disponibles pour le moment.";return}
     st.textContent="Annulation…";
-    try{await CM.fs.deleteDoc(CM.fs.doc(CM.db,"votes",key+"_"+devId()));
-      try{localStorage.removeItem("fcp-v-"+key)}catch(e){}
+    try{await CM.fs.deleteDoc(CM.fs.doc(CM.db,"votes",key+"_r1_"+devId()));
+      try{localStorage.removeItem("fcp-v-"+key+"-r1")}catch(e){}
       const c=VT.all.get(key);if(c)c.set(p.id,Math.max(0,(c.get(p.id)||0)-1));renderPotm()}
     catch(e){st.textContent="L'annulation n'a pas pu être faite. Réessaie."}}
   const past=[...VT.all.keys()].filter(k=>k<key).sort().reverse().map(k=>{const c=VT.all.get(k);let best=null,bn=0;c.forEach((n,id)=>{if(n>bn){bn=n;best=id}});const p=players.get(best);if(!p)return null;
     const[,y,mo]=/^potm-(\d{4})-(\d{2})$/.exec(k)||[];if(!y)return null;
     return el("p",{class:"pt-win"},document.createTextNode(FULLM[+mo-1]+" "+y+" : "),el("b",{text:p.name}),document.createTextNode(` (${bn} vote${bn>1?"s":""})`))}).filter(Boolean);
   const head=el("div",{class:"pt-h",text:"Joueur du mois · "+FULLM[now.getMonth()]+" "+now.getFullYear()});
+  const cdl=el("div",{class:"label",style:"margin:6px 0 0",text:"Fin du vote dans"}),cd=el("div",{class:"nx-cd",id:"potmCd"});
   const note=!VT.ok?el("div",{class:"pt-st",text:VT.failed?"Les votes ne sont pas disponibles pour le moment.":"Chargement…"}):null;
-  box.replaceChildren(el("div",{class:"pt"},head,el("p",{class:"label",style:"margin:0;text-transform:none;letter-spacing:0",text:"Un vote par personne et par mois, que tu peux annuler pour changer. Le compteur repart à 0 chaque mois."}),note,...(rows.length?rows:[el("p",{class:"note",text:"Aucun joueur pour l'instant."})]),st,...(past.length?[el("div",{class:"pt-h",style:"font-size:1.05rem;margin-top:8px",text:"Joueurs des mois précédents"}),...past]:[])))}
+  box.replaceChildren(el("div",{class:"pt"},head,cdl,cd,el("p",{class:"label",style:"margin:0;text-transform:none;letter-spacing:0",text:"Un vote par personne, que tu peux annuler pour changer. À la fin du mois, le vote se ferme, le gagnant est gardé et tout repart à 0."}),note,...(rows.length?rows:[el("p",{class:"note",text:"Aucun joueur pour l'instant."})]),st,...(past.length?[el("div",{class:"pt-h",style:"font-size:1.05rem;margin-top:8px",text:"Joueurs des mois précédents"}),...past]:[])));potmTick()}
 /* ===== Likes ===== */
 const LK={all:new Map(),btns:new Map(),ok:false};
 function lkFill(id){const b=LK.btns.get(id);if(!b)return;let on=false;try{on=!!localStorage.getItem("fcp-l-"+id)}catch(e){}
@@ -1154,7 +1162,7 @@ async function cmInit(cfg){
     CM.ok=true}
   catch(e){CM.ok=false;CM.failed=true}
   try{if(!CM.fs)throw 0;const vs=await CM.fs.getDocs(CM.fs.query(CM.fs.collection(CM.db,"votes"),CM.fs.limit(5000)));
-    vs.forEach(d=>{const v=d.data();if(typeof v.pollId!=="string"||typeof v.option!=="string")return;const c=VT.all.get(v.pollId)||new Map();c.set(v.option,(c.get(v.option)||0)+1);VT.all.set(v.pollId,c)});VT.ok=true}
+    vs.forEach(d=>{const v=d.data();if(typeof v.pollId!=="string"||typeof v.option!=="string"||!(+v.createdAt>=POTM_FROM))return;const c=VT.all.get(v.pollId)||new Map();c.set(v.option,(c.get(v.option)||0)+1);VT.all.set(v.pollId,c)});VT.ok=true}
   catch(e){VT.ok=false;VT.failed=true}
   try{if(!CM.fs)throw 0;const ls=await CM.fs.getDocs(CM.fs.query(CM.fs.collection(CM.db,"likes"),CM.fs.limit(5000)));
     ls.forEach(d=>{const v=d.data();if(typeof v.postId==="string")LK.all.set(v.postId,(LK.all.get(v.postId)||0)+1)});LK.ok=true}
