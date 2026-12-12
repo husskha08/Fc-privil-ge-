@@ -247,6 +247,7 @@ textarea{resize:vertical;min-height:84px}
 .cm-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .cm-list li{background:var(--bg);border-radius:6px;padding:8px 11px;min-width:0;overflow-wrap:anywhere}
 .cm-list b{font-family:var(--f-display);font-weight:800;margin-right:8px}
+.cm-list li.club{background:rgba(232,178,28,.18);border-left:3px solid var(--gold)}.cm-list .clubb{display:inline-block;background:var(--gold);color:var(--gold-ink);font-family:var(--f-display);font-weight:900;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;border-radius:3px;padding:1px 6px;margin-right:6px;vertical-align:middle}
 .cm-list small{color:var(--muted);margin-left:6px}
 .cm-list p{margin:2px 0 0;white-space:pre-wrap}
 .cm-form{display:grid;gap:8px}.cm-form .btn{justify-self:start;font-size:1rem;padding:8px 14px}
@@ -625,12 +626,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <div class="head"><h2>Tweet</h2><button class="btn" id="addNBtn" type="button" hidden>+ Tweeter</button></div>
       <form class="panel nform" id="nform" hidden style="margin-bottom:24px">
         <h3 id="nformTitle">Nouveau tweet</h3>
-        <div class="forms" id="nKind" role="group" aria-label="Type de publication">
+        <div class="forms" id="nKind" role="group" aria-label="Type de publication" hidden>
           <button type="button" data-k="video" aria-pressed="true">Temps fort (photos / vidéos)</button>
           <button type="button" data-k="article" aria-pressed="false">Actu</button>
         </div>
         <div class="row2" style="grid-template-columns:minmax(0,1fr) 170px">
-          <label class="fld" for="n-title"><span>Titre</span><input id="n-title" required maxlength="100" placeholder="Ex. Le but de Jouni contre RAED"></label>
+          <label class="fld" for="n-title"><span>Titre (facultatif)</span><input id="n-title" maxlength="100" placeholder="Ex. Le but de Jouni contre RAED"></label>
           <label class="fld" for="n-date"><span>Date</span><input id="n-date" type="date"></label>
         </div>
         <div class="fld">
@@ -645,7 +646,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
           <p class="hint">Ajoutez autant de photos et de vidéos que vous voulez : choisissez-les une par une, en recliquant sur le bouton pour chaque fichier. Vidéos de 20 Mo maximum chacune. Pour une vidéo plus longue, mettez-la sur YouTube et collez le lien ci-dessous.</p>
         </div>
         <label class="fld" for="n-link"><span>Lien d'une vidéo (YouTube, TikTok, Instagram…), facultatif</span><input id="n-link" type="url" maxlength="300" placeholder="https://youtu.be/…"></label>
-        <label class="fld" for="n-text"><span id="nTextLbl">Description (facultatif)</span><textarea id="n-text" maxlength="5000" style="min-height:140px" placeholder="Racontez ce qui s'est passé…"></textarea></label>
+        <label class="fld" for="n-text"><span id="nTextLbl">Ton tweet</span><textarea id="n-text" maxlength="5000" style="min-height:120px" placeholder="Quoi de neuf ?"></textarea></label>
         <div class="actions"><button class="btn" type="submit" id="nSave">Publier</button><button class="btn ghost" type="button" id="nCancel">Annuler</button></div>
         <div class="status" id="nStatus" aria-live="polite"></div>
       </form>
@@ -1061,17 +1062,20 @@ function galleryOf(a){
   const go=d=>track.scrollBy({left:d*track.clientWidth,behavior:"smooth"});
   return el("div",{class:"ngal"},track,el("button",{type:"button",class:"nnav prev","aria-label":"Média précédent",text:"‹",onclick:()=>go(-1)}),el("button",{type:"button",class:"nnav next","aria-label":"Média suivant",text:"›",onclick:()=>go(1)}),count)}
 /* ===== Commentaires (version publique, Firebase) ===== */
+const CLUB_NAME="FcPrivilege",CLUB_SECRET="motsecret";
+const normN=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/gi,"").toLowerCase();
+const isClub=n=>normN(n)===normN(CLUB_NAME);
 const CM={all:new Map(),blocks:new Map(),db:null,fs:null,ok:false};
 const cmKey=a=>"c"+a.id;
 function cmAge(t){const s=Math.max(0,(Date.now()-t)/1000);if(s<60)return"à l'instant";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";if(s<604800*2)return Math.floor(s/86400)+" j";const d=new Date(t);return d.getDate()+" "+MONTHS[d.getMonth()]}
 function cmFill(id){const b=CM.blocks.get(id);if(!b)return;const arr=(CM.all.get(id)||[]).slice().sort((x,y)=>x.t-y.t);
   b.tg.textContent=b.title?b.title+(arr.length?` (${arr.length})`:""):(arr.length?`Commentaires (${arr.length})`:"Commenter");
-  b.ul.replaceChildren(...arr.map(c=>el("li",{},el("b",{text:c.name}),el("small",{text:cmAge(c.t)}),el("p",{text:c.text}))));
+  b.ul.replaceChildren(...arr.map(c=>el("li",{class:isClub(c.name)?"club":""},el("b",{text:isClub(c.name)?"FC Privilège":c.name}),isClub(c.name)?el("span",{class:"clubb",text:"Club"}):null,el("small",{text:cmAge(c.t)}),el("p",{text:c.text}))));
   if(!arr.length)b.ul.append(el("li",{style:"color:var(--muted)",text:CM.ok?(b.empty||"Pas encore de commentaire. Soyez le premier !"):CM.failed?"Les commentaires ne sont pas disponibles pour le moment.":"Chargement…"}))}
 function commentsBlock(id,o){o=o||{};
   const tg=el("button",{type:"button",class:"cm-tg",text:"Commenter"}),ul=el("ul",{class:"cm-list"});
   let saved="";try{saved=localStorage.getItem("fcp-name")||""}catch(e){}
-  const nm=el("input",{maxlength:"30",placeholder:"Ton prénom",autocomplete:"nickname","aria-label":"Ton prénom",value:saved});
+  const nm=el("input",{maxlength:"60",placeholder:"Ton prénom",autocomplete:"nickname","aria-label":"Ton prénom",value:saved});
   const tx=el("textarea",{maxlength:"500",rows:"2",placeholder:o.ph||"Ton commentaire…","aria-label":o.ph||"Ton commentaire"});
   const st=el("div",{class:"cm-st"}),send=el("button",{type:"submit",class:"btn",text:"Envoyer"});
   const form=el("form",{class:"cm-form"},nm,tx,send,st);
@@ -1082,13 +1086,20 @@ function commentsBlock(id,o){o=o||{};
   let last=0;
   form.addEventListener("submit",async e=>{e.preventDefault();const name=nm.value.trim(),text=tx.value.trim();
     if(!name||!text){st.textContent="Écris ton prénom et ton message.";return}
+    let who=name,club=false;
+    const hi=name.indexOf("#");
+    if(hi>=0){const base=name.slice(0,hi).trim(),code=name.slice(hi+1);
+      if(isClub(base)){if(code!==CLUB_SECRET){st.textContent="Ce nom est réservé au club.";return}who=CLUB_NAME;club=true}
+      else who=base||name.replace(/#/g," ").trim()}
+    else if(isClub(name)){st.textContent="Ce nom est réservé au club.";return}
+    if(who.length>30)who=who.slice(0,30);
     if(!CM.ok){st.textContent="Les commentaires ne sont pas disponibles pour le moment.";return}
     if(Date.now()-last<8000){st.textContent="Attends quelques secondes avant d'envoyer un autre message.";return}
     send.disabled=true;st.textContent="Envoi…";
-    try{const t=Date.now();await CM.fs.addDoc(CM.fs.collection(CM.db,"comments"),{postId:id,name,text,createdAt:t});
-      try{localStorage.setItem("fcp-name",name)}catch(e){}
+    try{const t=Date.now();await CM.fs.addDoc(CM.fs.collection(CM.db,"comments"),{postId:id,name:who,text,createdAt:t});
+      if(!club)try{localStorage.setItem("fcp-name",who)}catch(e){}
       last=Date.now();tx.value="";st.textContent="";
-      const arr=CM.all.get(id)||[];arr.push({name,text,t});CM.all.set(id,arr);cmFill(id)}
+      const arr=CM.all.get(id)||[];arr.push({name:who,text,t});CM.all.set(id,arr);cmFill(id);if(club)nm.value=saved}
     catch(err){st.textContent="Le message n'a pas pu être envoyé. Réessaie."}
     finally{send.disabled=false}});
   CM.blocks.set(id,{tg,ul,title:o.title||"",empty:o.empty});cmFill(id);return box}
@@ -1182,7 +1193,7 @@ function renderNews(){
     const d=parseDate(a.date);
     const body=el("div",{class:"nbody"},
       el("div",{class:"ttop"},el("span",{class:"tbadge "+(a.kind==="video"?"vid":"act"),text:"Tweet"}),d?el("span",{class:"label",text:fmtD(d)}):null),
-      el("h3",{text:a.title}),a.text?el("p",{class:"ntext",text:a.text}):null);
+      a.title?el("h3",{text:a.title}):null,a.text?el("p",{class:"ntext",text:a.text}):null);
     if(a.text.length>260||a.text.split("\n").length>5){const more=el("button",{type:"button",class:"nmore",text:"Lire la suite"});more.addEventListener("click",()=>{const o=card.classList.toggle("open");more.textContent=o?"Réduire":"Lire la suite"});body.append(more)}
     card.append(body);
     if(window.FBCFG){card.append(likeBar(a.id));card.append(commentsBlock(a.id))}
@@ -1193,7 +1204,7 @@ function renderNews(){
     return card}))}
 $("nFilters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;nFilter=b.dataset.f;renderNews()});
 function todayISO(){const t=new Date();return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`}
-function setKind(k){nKind=k;$("nKind").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));$("nTextLbl").textContent=k==="video"?"Description (facultatif)":"Article"}
+function setKind(k){nKind=k;$("nKind").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));$("nTextLbl").textContent="Ton tweet"}
 $("nKind").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setKind(b.dataset.k)});
 function renderThumbs(){
   $("nThumbs").replaceChildren(...draft.map((d,i)=>{const t=el("div",{class:"nthumb"});
@@ -1223,7 +1234,8 @@ function addFiles(e,forceVid){const st=$("nStatus");
   e.target.value=""}
 ["change","input"].forEach(ev=>{$("n-files").addEventListener(ev,e=>addFiles(e,false));$("n-vids").addEventListener(ev,e=>addFiles(e,true))});
 $("nform").addEventListener("submit",async e=>{
-  e.preventDefault();const title=$("n-title").value.trim();if(!title)return;const st=$("nStatus");
+  e.preventDefault();const title=$("n-title").value.trim();const st=$("nStatus");
+  if(!title&&!$("n-text").value.trim()&&!draft.length&&!$("n-link").value.trim()){st.textContent="Écris quelque chose, ou ajoute une photo ou une vidéo.";return}
   const linkRaw=$("n-link").value.trim();const link=safeUrl(linkRaw);
   if(linkRaw&&!link){st.textContent="Le lien doit commencer par https://";return}
   const toUpload=draft.filter(d=>d.file);
@@ -1243,7 +1255,7 @@ $("nform").addEventListener("submit",async e=>{
         throw{msg:(d.kind==="video"?(err?.code==="too_large"?"Une vidéo est trop lourde (20 Mo max).":err?.code==="unsupported_type"?"Une vidéo n'est pas au bon format : utilisez du MP4, ou collez un lien.":"Une vidéo n'a pas pu être envoyée."):uploadMsg(err))+" Rien n'a été publié."}}}
     st.textContent="Enregistrement…";
     const ref=editingN?db.doc("news/"+editingN.id):db.collection("news").doc();
-    await enqueue(()=>ref.set({kind:nKind,title,date:$("n-date").value,text:$("n-text").value.trim(),media,link,createdAt:editingN?.createdAt||Date.now()}));
+    await enqueue(()=>ref.set({kind:(draft.length||link)?"video":"article",title,date:$("n-date").value,text:$("n-text").value.trim(),media,link,createdAt:editingN?.createdAt||Date.now()}));
     if(editingN){const keep=new Set(media.map(m=>m.id));editingN.media.forEach(m=>{if(safeId(m.id)&&!keep.has(m.id))assets?.delete(m.id).catch(()=>{})})}
     $("nform").hidden=true}
   catch(err){fresh.forEach(id=>assets?.delete(id).catch(()=>{}));st.textContent=err?.msg||("La publication n'a pas pu être enregistrée. Réessayez."+(err?.code?" (code : "+err.code+")":err?.message?" ("+err.message+")":""))}
