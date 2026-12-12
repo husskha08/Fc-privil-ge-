@@ -73,6 +73,14 @@ button{font:inherit;cursor:pointer}
 .homecards>*{min-width:0}
 .mcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 24px;box-shadow:0 10px 30px rgba(10,13,24,.12);display:grid;gap:10px;align-content:start}
 .mcard.feature{grid-column:span 2}
+.mcard.next{grid-column:1/-1}
+.nx-opp{font-family:var(--f-display);font-weight:900;font-size:clamp(1.5rem,5vw,2.2rem);text-transform:uppercase;line-height:1.1}
+.nx-when{color:var(--muted)}
+.nx-cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:460px}
+.nx-cd div{background:var(--bg);border-top:3px solid var(--gold);border-radius:4px;padding:8px 6px;text-align:center}
+.nx-cd b{display:block;font-family:var(--f-display);font-weight:900;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1;font-variant-numeric:tabular-nums}
+.nx-cd span{font-family:var(--f-label);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--muted)}
+.nx-live{font-family:var(--f-display);font-weight:800;font-size:1.4rem;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);border-radius:4px;padding:8px 14px;justify-self:start}
 .mcard a{color:inherit;font-family:var(--f-label);text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;font-weight:600}
 .score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
 .score .t{font-family:var(--f-display);font-size:1.5rem;font-weight:800;text-transform:uppercase;line-height:1;overflow-wrap:anywhere}
@@ -253,9 +261,13 @@ textarea{resize:vertical;min-height:84px}
 .pt-nm{font-weight:700;min-width:0;overflow-wrap:anywhere;position:relative}.pt-nm small{color:var(--muted);font-weight:500;margin-left:6px}
 .pt-row .btn{font-size:.95rem;padding:7px 12px;position:relative}
 .pt-row.mine{border-color:var(--gold)}
-.pt-row.mine .btn{background:transparent;color:var(--ink);border:1px solid var(--gold)}
+.pt-row.mine .btn{background:transparent;color:var(--ink);border:1px solid var(--gold);font-size:.85rem}
 .pt-st{color:var(--muted);min-height:1.3em}
 .pt-win{background:var(--bg);border-radius:6px;padding:8px 12px;margin:0;color:var(--muted)}.pt-win b{color:var(--ink)}
+
+.lk{display:flex;align-items:center;gap:10px;padding:10px 20px 0}
+.lk button{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--ink);font-family:var(--f-display);font-weight:800;font-size:1rem;cursor:pointer}
+.lk button.on{color:#d6335a;border-color:#d6335a}
 .cm-st{color:var(--muted);font-size:.9rem;min-height:1.2em}
 
 .trbadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--line,#ddd);color:var(--muted);font:600 .7rem var(--f-cond,inherit);letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
@@ -357,7 +369,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <a href="#stats" data-tab="stats">Statistiques</a>
       <a href="#rencontres" data-tab="rencontres">Rencontres</a>
       <a href="#transferts" data-tab="transferts">Transferts</a>
-      <a href="#actualite" data-tab="actualite">Actu / Temps forts</a>
+      <a href="#actualite" data-tab="actualite">Tweet</a>
       <a href="#potm" data-tab="potm">POTM</a>
       <a href="#idees" data-tab="idees">Idées</a>
     </nav>
@@ -393,6 +405,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </div>
   <div class="wrap">
     <div class="homecards">
+      <article class="mcard next" id="homeNext" aria-label="Prochain match" hidden>
+        <div class="label">Prochain match</div>
+        <div class="nx-opp" id="nxOpp"></div>
+        <div class="nx-when" id="nxWhen"></div>
+        <div class="nx-cd" id="nxCd" role="timer" aria-live="off"></div>
+      </article>
       <article class="mcard feature" aria-label="Dernier résultat">
         <div class="label">Dernier résultat</div>
         <div id="homeLast"><p class="label" style="margin:0">Aucun match joué pour l'instant.</p></div>
@@ -600,13 +618,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </section>
 </div>
 
-<!-- ACTU / TEMPS FORTS -->
+<!-- TWEET -->
 <div id="view-actualite" class="view" hidden>
   <section>
     <div class="wrap">
-      <div class="head"><h2>Actu / Temps forts</h2><button class="btn" id="addNBtn" type="button" hidden>+ Ajouter</button></div>
+      <div class="head"><h2>Tweet</h2><button class="btn" id="addNBtn" type="button" hidden>+ Tweeter</button></div>
       <form class="panel nform" id="nform" hidden style="margin-bottom:24px">
-        <h3 id="nformTitle">Nouvelle publication</h3>
+        <h3 id="nformTitle">Nouveau tweet</h3>
         <div class="forms" id="nKind" role="group" aria-label="Type de publication">
           <button type="button" data-k="video" aria-pressed="true">Temps fort (photos / vidéos)</button>
           <button type="button" data-k="article" aria-pressed="false">Actu</button>
@@ -631,7 +649,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
         <div class="actions"><button class="btn" type="submit" id="nSave">Publier</button><button class="btn ghost" type="button" id="nCancel">Annuler</button></div>
         <div class="status" id="nStatus" aria-live="polite"></div>
       </form>
-      <div class="forms" id="nFilters" style="margin-bottom:18px">
+      <div class="forms" id="nFilters" style="margin-bottom:18px" hidden>
         <button type="button" data-f="all" aria-pressed="true">Tout</button>
         <button type="button" data-f="video" aria-pressed="false">Temps forts</button>
         <button type="button" data-f="article" aria-pressed="false">Actus</button>
@@ -822,7 +840,7 @@ function renderMatches(){
   const up=upcoming(),ps=past();
   $("upList").replaceChildren(...(up.length?up.map(m=>matchRow(m,true)):[el("li",{class:"note",text:db?"Aucun match prévu pour l'instant.":"Connectez-vous à Claude pour voir les rencontres."})]));
   $("pastList").replaceChildren(...(ps.length?ps.map(m=>matchRow(m,false)):[el("li",{class:"note",text:db?"Aucun match joué pour l'instant.":"Connectez-vous à Claude pour voir les rencontres."})]));
-  $("addMatchBtn").hidden=!(canEdit&&db);
+  $("addMatchBtn").hidden=!(canEdit&&db);renderNext();
 }
 let editingMatch=null;
 function openMatch(m){
@@ -843,6 +861,26 @@ $("mform").addEventListener("submit",async e=>{
   catch(err){st.textContent="Le match n'a pas pu être enregistré. Réessayez."}
   finally{$("mSave").disabled=false}
 });
+
+/* ===== Compte à rebours ===== */
+let nextM=null;
+const NXD=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],NXM=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function matchAt(m){const d=parseDate(m.date);if(!d)return null;const t=/^(\d{1,2}):(\d{2})/.exec(m.time||"");if(t)d.setHours(+t[1],+t[2],0,0);else d.setHours(12,0,0,0);return d}
+function pickNext(){const now=Date.now();let best=null,bt=0;
+  matches.forEach(m=>{if(played(m))return;const d=matchAt(m);if(!d)return;const t=d.getTime();if(t<now-3*3600e3)return;if(!best||t<bt){best=m;bt=t}});return best}
+function renderNext(){const box=$("homeNext");if(!box)return;nextM=pickNext();
+  if(!nextM){box.hidden=true;return}
+  const d=matchAt(nextM);box.hidden=false;
+  $("nxOpp").textContent="FC Privilège – "+(nextM.opponent||"adversaire à confirmer");
+  $("nxWhen").textContent=[NXD[d.getDay()]+" "+d.getDate()+" "+NXM[d.getMonth()],nextM.time&&fmtTime(nextM.time),nextM.venue].filter(Boolean).join(" · ");
+  tickNext()}
+function tickNext(){if(!nextM)return;const cd=$("nxCd"),d=matchAt(nextM);if(!d)return;let ms=d.getTime()-Date.now();
+  if(ms<=0){if(!cd.dataset.live){cd.dataset.live="1";cd.className="";cd.replaceChildren(el("div",{class:"nx-live",text:"C'est l'heure du match ! 🔥"}))}return}
+  delete cd.dataset.live;cd.className="nx-cd";
+  const s=Math.floor(ms/1000),dd=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+  const cell=(n,l)=>el("div",{},el("b",{text:String(n).padStart(2,"0")}),el("span",{text:l}));
+  cd.replaceChildren(cell(dd,"jours"),cell(h,"heures"),cell(mi,"min"),cell(se,"sec"))}
+setInterval(()=>{if(nextM&&nextM.date&&matchAt(nextM)&&matchAt(nextM).getTime()<Date.now()-3*3600e3)renderNext();else tickNext()},1000);
 
 /* ===== Statistiques + accueil ===== */
 const pastOff=()=>past().filter(m=>!isTr(m));
@@ -1069,24 +1107,43 @@ function renderPotm(){const box=$("potmBox");if(!box||!window.FBCFG)return;
   const max=Math.max(1,...list.map(p=>cnt.get(p.id)||0));
   const st=el("div",{class:"pt-st"});
   const rows=list.map(p=>{const n=cnt.get(p.id)||0;
-    const btn=el("button",{type:"button",class:"btn",text:mine===p.id?"Ton vote ✓":"Voter"});
-    btn.addEventListener("click",()=>vote(key,p));
+    const btn=el("button",{type:"button",class:"btn",text:mine===p.id?"Annuler mon vote":"Voter"});
+    btn.addEventListener("click",()=>mine===p.id?unvote(key,p):vote(key,p));
     return el("div",{class:"pt-row"+(mine===p.id?" mine":"")},n?el("span",{class:"bar",style:`width:${Math.round(n/max*100)}%`}):null,el("span",{class:"pt-n",text:String(n)}),el("span",{class:"pt-nm"},document.createTextNode(p.name),p.num!=null?el("small",{text:"#"+p.num}):null),btn)});
   async function vote(key,p){
     if(!VT.ok){st.textContent="Les votes ne sont pas disponibles pour le moment.";return}
     let m=null;try{m=localStorage.getItem("fcp-v-"+key)}catch(e){}
-    if(m){st.textContent="Tu as déjà voté ce mois-ci.";return}
+    if(m){st.textContent="Tu as déjà voté ce mois-ci. Touche « Annuler mon vote » pour changer.";return}
     st.textContent="Envoi du vote…";
     try{await CM.fs.setDoc(CM.fs.doc(CM.db,"votes",key+"_"+devId()),{pollId:key,option:p.id,createdAt:Date.now()});
       try{localStorage.setItem("fcp-v-"+key,p.id)}catch(e){}
       const c=VT.all.get(key)||new Map();c.set(p.id,(c.get(p.id)||0)+1);VT.all.set(key,c);renderPotm()}
-    catch(e){st.textContent="Tu as déjà voté, ou le vote n'a pas pu être envoyé."}}
+    catch(e){st.textContent="Le vote n'a pas pu être envoyé. Si tu as déjà voté, annule ton vote puis recommence."}}
+  async function unvote(key,p){
+    if(!VT.ok){st.textContent="Les votes ne sont pas disponibles pour le moment.";return}
+    st.textContent="Annulation…";
+    try{await CM.fs.deleteDoc(CM.fs.doc(CM.db,"votes",key+"_"+devId()));
+      try{localStorage.removeItem("fcp-v-"+key)}catch(e){}
+      const c=VT.all.get(key);if(c)c.set(p.id,Math.max(0,(c.get(p.id)||0)-1));renderPotm()}
+    catch(e){st.textContent="L'annulation n'a pas pu être faite. Réessaie."}}
   const past=[...VT.all.keys()].filter(k=>k<key).sort().reverse().map(k=>{const c=VT.all.get(k);let best=null,bn=0;c.forEach((n,id)=>{if(n>bn){bn=n;best=id}});const p=players.get(best);if(!p)return null;
     const[,y,mo]=/^potm-(\d{4})-(\d{2})$/.exec(k)||[];if(!y)return null;
     return el("p",{class:"pt-win"},document.createTextNode(FULLM[+mo-1]+" "+y+" : "),el("b",{text:p.name}),document.createTextNode(` (${bn} vote${bn>1?"s":""})`))}).filter(Boolean);
   const head=el("div",{class:"pt-h",text:"Joueur du mois · "+FULLM[now.getMonth()]+" "+now.getFullYear()});
   const note=!VT.ok?el("div",{class:"pt-st",text:VT.failed?"Les votes ne sont pas disponibles pour le moment.":"Chargement…"}):null;
-  box.replaceChildren(el("div",{class:"pt"},head,el("p",{class:"label",style:"margin:0;text-transform:none;letter-spacing:0",text:"Un vote par personne et par mois. Le compteur repart à 0 chaque mois."}),note,...(rows.length?rows:[el("p",{class:"note",text:"Aucun joueur pour l'instant."})]),st,...(past.length?[el("div",{class:"pt-h",style:"font-size:1.05rem;margin-top:8px",text:"Joueurs des mois précédents"}),...past]:[])))}
+  box.replaceChildren(el("div",{class:"pt"},head,el("p",{class:"label",style:"margin:0;text-transform:none;letter-spacing:0",text:"Un vote par personne et par mois, que tu peux annuler pour changer. Le compteur repart à 0 chaque mois."}),note,...(rows.length?rows:[el("p",{class:"note",text:"Aucun joueur pour l'instant."})]),st,...(past.length?[el("div",{class:"pt-h",style:"font-size:1.05rem;margin-top:8px",text:"Joueurs des mois précédents"}),...past]:[])))}
+/* ===== Likes ===== */
+const LK={all:new Map(),btns:new Map(),ok:false};
+function lkFill(id){const b=LK.btns.get(id);if(!b)return;let on=false;try{on=!!localStorage.getItem("fcp-l-"+id)}catch(e){}
+  b.className=on?"on":"";b.setAttribute("aria-pressed",String(on));b.textContent=(on?"♥ ":"♡ ")+(LK.all.get(id)||0)}
+function likeBar(id){const b=el("button",{type:"button","aria-label":"J'aime"});LK.btns.set(id,b);lkFill(id);
+  b.addEventListener("click",async()=>{if(!LK.ok||b.disabled)return;let on=false;try{on=!!localStorage.getItem("fcp-l-"+id)}catch(e){}
+    const ref=CM.fs.doc(CM.db,"likes","l_"+id+"_"+devId());b.disabled=true;
+    try{if(on){await CM.fs.deleteDoc(ref);try{localStorage.removeItem("fcp-l-"+id)}catch(e){}LK.all.set(id,Math.max(0,(LK.all.get(id)||0)-1))}
+      else{await CM.fs.setDoc(ref,{postId:id,createdAt:Date.now()});try{localStorage.setItem("fcp-l-"+id,"1")}catch(e){}LK.all.set(id,(LK.all.get(id)||0)+1)}}
+    catch(e){}
+    b.disabled=false;lkFill(id)});
+  return el("div",{class:"lk"},b)}
 async function cmInit(cfg){
   try{const V="10.12.2";
     const [app,fs]=await Promise.all([import("https://www.gstatic.com/firebasejs/"+V+"/firebase-app.js"),import("https://www.gstatic.com/firebasejs/"+V+"/firebase-firestore.js")]);
@@ -1099,6 +1156,10 @@ async function cmInit(cfg){
   try{if(!CM.fs)throw 0;const vs=await CM.fs.getDocs(CM.fs.query(CM.fs.collection(CM.db,"votes"),CM.fs.limit(5000)));
     vs.forEach(d=>{const v=d.data();if(typeof v.pollId!=="string"||typeof v.option!=="string")return;const c=VT.all.get(v.pollId)||new Map();c.set(v.option,(c.get(v.option)||0)+1);VT.all.set(v.pollId,c)});VT.ok=true}
   catch(e){VT.ok=false;VT.failed=true}
+  try{if(!CM.fs)throw 0;const ls=await CM.fs.getDocs(CM.fs.query(CM.fs.collection(CM.db,"likes"),CM.fs.limit(5000)));
+    ls.forEach(d=>{const v=d.data();if(typeof v.postId==="string")LK.all.set(v.postId,(LK.all.get(v.postId)||0)+1)});LK.ok=true}
+  catch(e){LK.ok=false}
+  LK.btns.forEach((b,id)=>lkFill(id));
   renderPotm();
   CM.blocks.forEach((b,id)=>cmFill(id))}
 function renderNews(){
@@ -1106,17 +1167,17 @@ function renderNews(){
   $("nFilters").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.f===nFilter)));
   const list=[...news.values()].filter(a=>nFilter==="all"||a.kind===nFilter).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
   const g=$("ngrid");
-  if(!list.length){g.replaceChildren(el("p",{class:"note",style:"grid-column:1/-1;margin:0",text:!db?"Connectez-vous à Claude pour voir l'actu.":news.size?"Rien dans cette catégorie pour l'instant.":canEdit?"Rien pour l'instant. Ajoutez des photos, des vidéos ou une actu avec « Ajouter ».":"Rien pour l'instant."}));return}
+  if(!list.length){g.replaceChildren(el("p",{class:"note",style:"grid-column:1/-1;margin:0",text:!db?"Connectez-vous à Claude pour voir les tweets.":news.size?"Rien dans cette catégorie pour l'instant.":canEdit?"Rien pour l'instant. Ajoutez des photos, des vidéos ou une actu avec « Ajouter ».":"Rien pour l'instant."}));return}
   g.replaceChildren(...list.map((a,i)=>{
     const media=galleryOf(a);const card=el("article",{class:"ncard"+(i===0?" lead":"")+(media?"":" nomedia")});
     if(media)card.append(media);
     const d=parseDate(a.date);
     const body=el("div",{class:"nbody"},
-      el("div",{class:"ttop"},el("span",{class:"tbadge "+(a.kind==="video"?"vid":"act"),text:a.kind==="video"?"Temps fort":"Actu"}),d?el("span",{class:"label",text:fmtD(d)}):null),
+      el("div",{class:"ttop"},el("span",{class:"tbadge "+(a.kind==="video"?"vid":"act"),text:"Tweet"}),d?el("span",{class:"label",text:fmtD(d)}):null),
       el("h3",{text:a.title}),a.text?el("p",{class:"ntext",text:a.text}):null);
     if(a.text.length>260||a.text.split("\n").length>5){const more=el("button",{type:"button",class:"nmore",text:"Lire la suite"});more.addEventListener("click",()=>{const o=card.classList.toggle("open");more.textContent=o?"Réduire":"Lire la suite"});body.append(more)}
     card.append(body);
-    if(window.FBCFG)card.append(commentsBlock(a.id));
+    if(window.FBCFG){card.append(likeBar(a.id));card.append(commentsBlock(a.id))}
     if(canEdit&&db){const del=el("button",{type:"button",class:"danger",text:"Supprimer"});
       del.addEventListener("click",()=>{if(!del.classList.contains("armed")){del.classList.add("armed");del.textContent="Confirmer ?";setTimeout(()=>{del.classList.remove("armed");del.textContent="Supprimer"},4000);return}
         enqueue(()=>db.doc("news/"+a.id).delete()).then(()=>{a.media.forEach(m=>{if(safeId(m.id))assets?.delete(m.id).catch(()=>{})})},()=>{})});
