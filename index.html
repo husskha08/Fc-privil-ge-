@@ -248,6 +248,12 @@ textarea{resize:vertical;min-height:84px}
 .cm-list li{background:var(--bg);border-radius:6px;padding:8px 11px;min-width:0;overflow-wrap:anywhere}
 .cm-list b{font-family:var(--f-display);font-weight:800;margin-right:8px}
 .cm-list li.club{background:rgba(232,178,28,.18);border-left:3px solid var(--gold)}.cm-list .clubb{display:inline-block;background:var(--gold);color:var(--gold-ink);font-family:var(--f-display);font-weight:900;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;border-radius:3px;padding:1px 6px;margin-right:6px;vertical-align:middle}
+.cm-act{display:flex;gap:14px;align-items:center;margin-top:4px}
+.cm-act .lkb{border:0;background:none;padding:2px 0;font-size:.9rem;color:var(--muted);font-family:var(--f-display);font-weight:800;cursor:pointer}.cm-act .lkb.on{color:#d6335a}
+.cm-rep{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;padding:2px 0;text-decoration:underline}
+.cm-rl{list-style:none;margin:8px 0 0 6px;padding:0 0 0 10px;border-left:2px solid var(--line);display:grid;gap:8px}
+.cm-rl li{background:var(--surface)}
+.cm-chip{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--bg);border-left:3px solid var(--gold);padding:6px 10px;border-radius:4px;font-size:.9rem}
 .cm-list small{color:var(--muted);margin-left:6px}
 .cm-list p{margin:2px 0 0;white-space:pre-wrap}
 .cm-form{display:grid;gap:8px}.cm-form .btn{justify-self:start;font-size:1rem;padding:8px 14px}
@@ -1068,9 +1074,18 @@ const isClub=n=>normN(n)===normN(CLUB_NAME);
 const CM={all:new Map(),blocks:new Map(),db:null,fs:null,ok:false};
 const cmKey=a=>"c"+a.id;
 function cmAge(t){const s=Math.max(0,(Date.now()-t)/1000);if(s<60)return"à l'instant";if(s<3600)return Math.floor(s/60)+" min";if(s<86400)return Math.floor(s/3600)+" h";if(s<604800*2)return Math.floor(s/86400)+" j";const d=new Date(t);return d.getDate()+" "+MONTHS[d.getMonth()]}
+function cmDisp(n){return isClub(n)?"FC Privilège":n}
+function cmLi(c,b,isReply){
+  const club=isClub(c.name);
+  const rep=el("button",{type:"button",class:"cm-rep",text:"Répondre"});rep.addEventListener("click",()=>b.reply&&b.reply(c));
+  return el("li",{class:club?"club":""},el("b",{text:cmDisp(c.name)}),club?el("span",{class:"clubb",text:"Club"}):null,el("small",{text:cmAge(c.t)}),el("p",{text:c.text}),
+    el("div",{class:"cm-act"},c.id?lkBtn("c_"+c.id,true):null,rep))}
 function cmFill(id){const b=CM.blocks.get(id);if(!b)return;const arr=(CM.all.get(id)||[]).slice().sort((x,y)=>x.t-y.t);
   b.tg.textContent=b.title?b.title+(arr.length?` (${arr.length})`:""):(arr.length?`Commentaires (${arr.length})`:"Commenter");
-  b.ul.replaceChildren(...arr.map(c=>el("li",{class:isClub(c.name)?"club":""},el("b",{text:isClub(c.name)?"FC Privilège":c.name}),isClub(c.name)?el("span",{class:"clubb",text:"Club"}):null,el("small",{text:cmAge(c.t)}),el("p",{text:c.text}))));
+  const ids=new Set(arr.map(c=>c.id));const tops=arr.filter(c=>!c.replyTo||!ids.has(c.replyTo));
+  const items=tops.map(c=>{const li=cmLi(c,b);const reps=arr.filter(r=>r.replyTo===c.id);
+    if(reps.length)li.append(el("ul",{class:"cm-rl"},...reps.map(r=>cmLi(r,b,true))));return li});
+  b.ul.replaceChildren(...items);
   if(!arr.length)b.ul.append(el("li",{style:"color:var(--muted)",text:CM.ok?(b.empty||"Pas encore de commentaire. Soyez le premier !"):CM.failed?"Les commentaires ne sont pas disponibles pour le moment.":"Chargement…"}))}
 function commentsBlock(id,o){o=o||{};
   const tg=el("button",{type:"button",class:"cm-tg",text:"Commenter"}),ul=el("ul",{class:"cm-list"});
@@ -1078,11 +1093,21 @@ function commentsBlock(id,o){o=o||{};
   const nm=el("input",{maxlength:"60",placeholder:"Ton prénom",autocomplete:"nickname","aria-label":"Ton prénom",value:saved});
   const tx=el("textarea",{maxlength:"500",rows:"2",placeholder:o.ph||"Ton commentaire…","aria-label":o.ph||"Ton commentaire"});
   const st=el("div",{class:"cm-st"}),send=el("button",{type:"submit",class:"btn",text:"Envoyer"});
-  const form=el("form",{class:"cm-form"},nm,tx,send,st);
+  let replyTo=null;
+  const chipT=el("span",{}),chipX=el("button",{type:"button",class:"cm-rep",text:"✕ annuler","aria-label":"Annuler la réponse"});
+  const chip=el("div",{class:"cm-chip",hidden:""},chipT,chipX);chip.hidden=true;
+  const setReply=c=>{replyTo=c?c.id:null;chip.hidden=!c;if(c)chipT.textContent="En réponse à "+cmDisp(c.name)};
+  chipX.addEventListener("click",()=>setReply(null));
+  const form=el("form",{class:"cm-form"},chip,nm,tx,send,st);
   CM.open=CM.open||new Set();if(o.open&&!CM.seen)CM.seen=new Set();
   if(o.open&&!CM.seen.has(id)){CM.seen.add(id);CM.open.add(id)}
   const box=el("div",{class:"cm"+(o.cls?" "+o.cls:"")+(CM.open.has(id)?" open":"")},tg,el("div",{class:"cm-body"},ul,form));
   tg.addEventListener("click",()=>{const x=box.classList.toggle("open");x?CM.open.add(id):CM.open.delete(id)});
+  const entry={tg,ul,title:o.title||"",empty:o.empty};
+  entry.reply=c=>{const arr=CM.all.get(id)||[];const root=c.replyTo&&arr.find(x=>x.id===c.replyTo)?arr.find(x=>x.id===c.replyTo):c;
+    setReply(root);box.classList.add("open");CM.open.add(id);
+    if(c!==root&&!tx.value)tx.value="@"+cmDisp(c.name)+" ";
+    form.scrollIntoView({behavior:"smooth",block:"nearest"});tx.focus()};
   let last=0;
   form.addEventListener("submit",async e=>{e.preventDefault();const name=nm.value.trim(),text=tx.value.trim();
     if(!name||!text){st.textContent="Écris ton prénom et ton message.";return}
@@ -1096,13 +1121,14 @@ function commentsBlock(id,o){o=o||{};
     if(!CM.ok){st.textContent="Les commentaires ne sont pas disponibles pour le moment.";return}
     if(Date.now()-last<8000){st.textContent="Attends quelques secondes avant d'envoyer un autre message.";return}
     send.disabled=true;st.textContent="Envoi…";
-    try{const t=Date.now();await CM.fs.addDoc(CM.fs.collection(CM.db,"comments"),{postId:id,name:who,text,createdAt:t});
+    try{const t=Date.now();const data={postId:id,name:who,text,createdAt:t};if(replyTo)data.replyTo=replyTo;
+      const ref=await CM.fs.addDoc(CM.fs.collection(CM.db,"comments"),data);
       if(!club)try{localStorage.setItem("fcp-name",who)}catch(e){}
       last=Date.now();tx.value="";st.textContent="";
-      const arr=CM.all.get(id)||[];arr.push({name:who,text,t});CM.all.set(id,arr);cmFill(id);if(club)nm.value=saved}
+      const arr=CM.all.get(id)||[];arr.push({id:(ref&&ref.id)||("n"+t),name:who,text,t,replyTo:replyTo||""});CM.all.set(id,arr);setReply(null);cmFill(id);if(club)nm.value=saved}
     catch(err){st.textContent="Le message n'a pas pu être envoyé. Réessaie."}
     finally{send.disabled=false}});
-  CM.blocks.set(id,{tg,ul,title:o.title||"",empty:o.empty});cmFill(id);return box}
+  CM.blocks.set(id,entry);cmFill(id);return box}
 function cmMount(){renderPotm();
   const h=$("ideasBox");if(h)h.replaceChildren(el("div",{class:"cm-big"},commentsBlock("site-idees",{title:"Écris ici tes idées pour aider le club 💡",ph:"Ton idée…",empty:"Pas encore d'idée. Lance-toi !",open:true})));
   const r=$("tRecruit");if(r)r.replaceChildren(el("div",{class:"cm-big"},commentsBlock("transferts-recrutement",{title:"Qui voulez-vous que l'on recrute ? 🔥",ph:"Écris le joueur que tu veux…",empty:"Aucune suggestion pour l'instant.",open:true})))}
@@ -1154,22 +1180,23 @@ function renderPotm(){const box=$("potmBox");if(!box||!window.FBCFG)return;
 /* ===== Likes ===== */
 const LK={all:new Map(),btns:new Map(),ok:false};
 function lkFill(id){const b=LK.btns.get(id);if(!b)return;let on=false;try{on=!!localStorage.getItem("fcp-l-"+id)}catch(e){}
-  b.className=on?"on":"";b.setAttribute("aria-pressed",String(on));b.textContent=(on?"♥ ":"♡ ")+(LK.all.get(id)||0)}
-function likeBar(id){const b=el("button",{type:"button","aria-label":"J'aime"});LK.btns.set(id,b);lkFill(id);
+  b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));b.textContent=(on?"♥ ":"♡ ")+(LK.all.get(id)||0)}
+function lkBtn(id,small){const b=el("button",{type:"button","aria-label":"J'aime"});if(small)b.className="lkb";LK.btns.set(id,b);lkFill(id);
   b.addEventListener("click",async()=>{if(!LK.ok||b.disabled)return;let on=false;try{on=!!localStorage.getItem("fcp-l-"+id)}catch(e){}
     const ref=CM.fs.doc(CM.db,"likes","l_"+id+"_"+devId());b.disabled=true;
     try{if(on){await CM.fs.deleteDoc(ref);try{localStorage.removeItem("fcp-l-"+id)}catch(e){}LK.all.set(id,Math.max(0,(LK.all.get(id)||0)-1))}
       else{await CM.fs.setDoc(ref,{postId:id,createdAt:Date.now()});try{localStorage.setItem("fcp-l-"+id,"1")}catch(e){}LK.all.set(id,(LK.all.get(id)||0)+1)}}
     catch(e){}
-    b.disabled=false;lkFill(id)});
-  return el("div",{class:"lk"},b)}
+    b.disabled=false;LK.btns.forEach((x,k2)=>{if(x===b||k2===id)lkFill(k2)})});
+  return b}
+function likeBar(id){return el("div",{class:"lk"},lkBtn(id))}
 async function cmInit(cfg){
   try{const V="10.12.2";
     const [app,fs]=await Promise.all([import("https://www.gstatic.com/firebasejs/"+V+"/firebase-app.js"),import("https://www.gstatic.com/firebasejs/"+V+"/firebase-firestore.js")]);
     CM.db=fs.getFirestore(app.initializeApp(cfg));CM.fs=fs;
     const snap=await fs.getDocs(fs.query(fs.collection(CM.db,"comments"),fs.limit(1000)));
     snap.forEach(d=>{const v=d.data();if(typeof v.postId!=="string"||typeof v.text!=="string")return;
-      const arr=CM.all.get(v.postId)||[];arr.push({name:String(v.name||"").slice(0,30),text:v.text.slice(0,500),t:+v.createdAt||0});CM.all.set(v.postId,arr)});
+      const arr=CM.all.get(v.postId)||[];arr.push({id:d.id,name:String(v.name||"").slice(0,30),text:v.text.slice(0,500),t:+v.createdAt||0,replyTo:typeof v.replyTo==="string"?v.replyTo:""});CM.all.set(v.postId,arr)});
     CM.ok=true}
   catch(e){CM.ok=false;CM.failed=true}
   try{if(!CM.fs)throw 0;const vs=await CM.fs.getDocs(CM.fs.query(CM.fs.collection(CM.db,"votes"),CM.fs.limit(5000)));
