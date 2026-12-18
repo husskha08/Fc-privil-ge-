@@ -1069,6 +1069,7 @@ function renderTransfers(){
       el("h3",{text:t.player}),
       el("div",{class:"troute"},el("span",{text:t.from||"?"}),el("span",{class:"arr",text:"→"}),el("span",{text:t.to||"?"})),
       t.fee?el("div",{class:"tfee"},el("small",{text:"pour"}),document.createTextNode(t.fee)):null);
+    if(window.FBCFG){body.append(likeBar("tr-"+t.id));body.append(commentsBlock("tr-"+t.id))}
     const card=el("article",{class:"tcard"},ph,body);
     if(canEdit&&db){const del=el("button",{type:"button",class:"danger",text:"Supprimer"});
       del.addEventListener("click",()=>{if(!del.classList.contains("armed")){del.classList.add("armed");del.textContent="Confirmer ?";setTimeout(()=>{del.classList.remove("armed");del.textContent="Supprimer"},7000);return}
