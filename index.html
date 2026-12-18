@@ -710,7 +710,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 
 <footer><div class="wrap"><span>© FC Privilège · depuis 2024</span><span>Allez Privilège !</span></div></footer>
 
-<a class="wa" id="waBtn" href="#" target="_blank" rel="noopener" aria-label="Partager sur WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-2c1.8 1 3.8 1.5 5.9 1.5 6.9 0 12.5-5.6 12.5-12.5S22.900 3 16 3zm0 22.800c-1.900 0-3.700-.5-5.300-1.500l-.4-.2-4.400 1.200 1.200-4.300-.3-.4a10.200 10.200 0 1 1 9.200 5.200zm5.600-7.600c-.3-.2-1.800-.9-2.100-1s-.5-.2-.7.200-.8 1-1 1.200-.4.200-.7.100c-.3-.2-1.300-.5-2.500-1.500-.9-.8-1.500-1.800-1.700-2.100s0-.5.100-.6l.5-.5c.2-.2.200-.3.300-.5s.1-.4 0-.5-.7-1.700-1-2.300c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400s-1 1-1 2.400 1 2.800 1.200 3c.1.200 2.100 3.200 5 4.500 2.900 1.200 2.900.8 3.400.8s1.800-.7 2-1.400.3-1.300.2-1.400-.3-.2-.6-.4z"/></svg>Partager</a>
+<a class="wa" id="waBtn" href="https://api.whatsapp.com/send?text=Découvre%20le%20site%20de%20FC%20Privilège" aria-label="Partager sur WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-2c1.8 1 3.8 1.5 5.9 1.5 6.9 0 12.5-5.6 12.5-12.5S22.900 3 16 3zm0 22.800c-1.900 0-3.700-.5-5.300-1.500l-.4-.2-4.400 1.200 1.200-4.300-.3-.4a10.200 10.200 0 1 1 9.200 5.200zm5.600-7.600c-.3-.2-1.800-.9-2.100-1s-.5-.2-.7.200-.8 1-1 1.200-.4.200-.7.100c-.3-.2-1.300-.5-2.500-1.500-.9-.8-1.500-1.800-1.700-2.100s0-.5.100-.6l.5-.5c.2-.2.200-.3.300-.5s.1-.4 0-.5-.7-1.700-1-2.300c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400s-1 1-1 2.400 1 2.800 1.200 3c.1.200 2.100 3.200 5 4.500 2.900 1.200 2.900.8 3.400.8s1.800-.7 2-1.400.3-1.300.2-1.400-.3-.2-.6-.4z"/></svg>Partager</a>
 <script>
 const $=id=>document.getElementById(id);
 function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}kids.forEach(c=>c!=null&&e.append(c));return e}
@@ -1423,7 +1423,7 @@ function renderPred(){const box=$("nxPred");if(!box)return;
     el("div",{class:"pred-b"},opt("us","FC Privilège",a),opt("them",m.opponent||"Adversaire",b)),
     !VT.ok?el("div",{class:"pt-st",text:VT.failed?"Les votes ne sont pas disponibles pour le moment.":"Chargement…"}):null,st))}
 function waInit(){const a=$("waBtn");if(!a)return;let u="https://privilegeplus.netlify.app";try{if(/^https?:/.test(location.protocol+"")&&!/claude\.ai|claudeusercontent/.test(location.host))u=location.origin+"/"}catch(e){}
-  a.href="https://wa.me/?text="+encodeURIComponent("Découvre le site de FC Privilège 🔥⚽ "+u)}
+  a.href="https://api.whatsapp.com/send?text="+encodeURIComponent("Découvre le site de FC Privilège 🔥⚽ "+u)}
 waInit();
 
 function renderAll(){renderLogo();renderTeam();renderMatches();renderStats();renderTransfers();renderNews();renderRank()}
