@@ -295,7 +295,7 @@ textarea{resize:vertical;min-height:84px}
 .pred-o span{font-family:var(--f-display);font-weight:900;font-size:1.6rem;line-height:1.2}
 .pred-o small{color:var(--muted)}
 .pred-o.mine{border:2px solid var(--gold)}
-.wa{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;align-items:center;gap:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 16px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.wa{position:fixed;right:14px;bottom:78px;z-index:50;display:flex;align-items:center;gap:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 16px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .wa svg{width:22px;height:22px;fill:#fff}
 .pt-win{background:var(--bg);border-radius:6px;padding:8px 12px;margin:0;color:var(--muted)}.pt-win b{color:var(--ink)}
 
@@ -1384,13 +1384,13 @@ function renderPStats(){
 
 /* ===== Classement ===== */
 let rkMode="goals";
-const RK=[["goals","Buteurs","but"],["assists","Passeurs","passe"],["mvps","MVP","MVP"]];
+const RK=[["goals","Goal","but"],["assists","Assist","passe"],["ga","G/A","G+A"],["mvps","MVP","MVP"]];
 function renderRank(){const tabs=$("rkTabs"),box=$("rkList");if(!tabs||!box)return;
   tabs.replaceChildren(...RK.map(([k,l])=>{const b=el("button",{type:"button","aria-pressed":String(k===rkMode),text:l});b.addEventListener("click",()=>{rkMode=k;renderRank()});return b}));
-  const list=sortedPlayers().map(p=>({p,goals:(p.goals||0)+matchGoalsOf(p),assists:(p.assists||0)+matchAssistsOf(p),mvps:mvpCountOf(p)}));
+  const list=sortedPlayers().map(p=>({p,goals:(p.goals||0)+matchGoalsOf(p),assists:(p.assists||0)+matchAssistsOf(p),mvps:mvpCountOf(p)})).map(x=>({...x,ga:x.goals+x.assists}));
   const u=RK.find(x=>x[0]===rkMode)[2];
   const rows=list.filter(x=>x[rkMode]>0).sort((a,b)=>b[rkMode]-a[rkMode]||a.p.name.localeCompare(b.p.name));
-  if(!rows.length){box.replaceChildren(el("p",{class:"note",text:db||window.STATIC?"Pas encore de "+RK.find(x=>x[0]===rkMode)[1].toLowerCase()+" pour l'instant.":"Connectez-vous à Claude pour voir le classement."}));return}
+  if(!rows.length){box.replaceChildren(el("p",{class:"note",text:db||window.STATIC?"Pas encore de stats pour l'instant.":"Connectez-vous à Claude pour voir le classement."}));return}
   const max=rows[0][rkMode];let pos=0,prev=null;
   box.replaceChildren(...rows.map((x,i)=>{if(x[rkMode]!==prev){pos=i+1;prev=x[rkMode]}
     const n=x[rkMode];
